@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Currency Converter Pro</title>
+<style>
+  :root {
+    --primary: #4CAF50;
+    --secondary: #2196F3;
+    --bg-light: #f4f6f8;
+    --bg-dark: #1e1e1e;
+    --text-dark: #222;
+    --text-light: #fff;
+    --shadow: 0 4px 20px rgba(0,0,0,0.1);
+    --radius: 12px;
+    --transition: 0.3s ease-in-out;
+  }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg-light);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    transition: background var(--transition);
+  }
+
+  .converter-container {
+    background: #fff;
+    padding: 40px 30px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    transition: transform var(--transition);
+  }
+
+  .converter-container:hover {
+    transform: translateY(-5px);
+  }
+
+  h2 {
+    color: var(--text-dark);
+    margin-bottom: 25px;
+    font-size: 1.8em;
+  }
+
+  .form-group {
+    margin: 15px 0;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  input, select, button {
+    padding: 12px;
+    font-size: 16px;
+    border-radius: var(--radius);
+    border: 1px solid #ccc;
+    transition: all var(--transition);
+  }
+
+  input:focus, select:focus {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 5px var(--primary);
+  }
+
+  select {
+    flex: 1;
+  }
+
+  input {
+    flex: 2;
+  }
+
+  .btn-convert, .btn-invert, .btn-copy {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius);
+    transition: background var(--transition);
+  }
+
+  .btn-convert {
+    background: var(--primary);
+    color: var(--text-light);
+  }
+
+  .btn-convert:hover {
+    background: #45a049;
+  }
+
+  .btn-invert {
+    background: var(--secondary);
+    color: var(--text-light);
+  }
+
+  .btn-invert:hover {
+    background: #1976D2;
+  }
+
+  #result {
+    margin-top: 25px;
+    font-size: 18px;
+    color: var(--text-dark);
+    min-height: 24px;
+  }
+
+  .loader {
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid var(--primary);
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    animation: spin 1s linear infinite;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 10px;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg);}
+    100% { transform: rotate(360deg);}
+  }
+
+  @media(max-width: 500px){
+    .form-group {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="converter-container">
+    <h2>Currency Converter Pro</h2>
+    <div class="form-group">
+      <input type="number" id="amount" placeholder="Enter amount" />
+    </div>
+    <div class="form-group">
+      <select id="fromCurrency"></select>
+      <button class="btn-invert" onclick="invertCurrencies()">🔄</button>
+      <select id="toCurrency"></select>
+    </div>
+    <button class="btn-convert" onclick="convertCurrency()">Convert</button>
+    <div id="result"></div>
+  </div>
+
+<script>
+const currencyList = {
+  "USD": "$",
+  "EUR": "€",
+  "INR": "₹",
+  "GBP": "£",
+  "JPY": "¥",
+  "CAD": "C$",
+  "AUD": "A$"
+};
+
+const fromCurrency = document.getElementById("fromCurrency");
+const toCurrency = document.getElementById("toCurrency");
+
+// Populate dropdowns
+Object.entries(currencyList).forEach(([currency, symbol]) => {
+  const option1 = document.createElement("option");
+  option1.value = currency;
+  option1.text = `${currency} (${symbol})`;
+  fromCurrency.appendChild(option1);
+
+  const option2 = document.createElement("option");
+  option2.value = currency;
+  option2.text = `${currency} (${symbol})`;
+  toCurrency.appendChild(option2);
+});
+
+// Default values
+fromCurrency.value = "USD";
+toCurrency.value = "INR";
+
+// Format numbers with commas
+function formatNumber(num){
+  return Number(num).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+// Convert currency
+async function convertCurrency() {
+  const amount = document.getElementById("amount").value;
+  const from = fromCurrency.value;
+  const to = toCurrency.value;
+
+  if (!amount) {
+    alert("Please enter an amount!");
+    return;
+  }
+
+  document.getElementById("result").innerHTML = "Converting... <span class='loader'></span>";
+
+  const url = `https://api.exchangerate-api.com/v4/latest/${from}`;
+  try {
+    const res = await fetch(url);
+    if(!res.ok) throw new Error("Network response failed");
+    const data = await res.json();
+    const rate = data.rates[to];
+    const converted = formatNumber(amount * rate);
+    const symbolFrom = currencyList[from];
+    const symbolTo = currencyList[to];
+
+    document.getElementById("result").innerText =
+      `${symbolFrom}${formatNumber(amount)} ${from} = ${symbolTo}${converted} ${to}`;
+  } catch (err) {
+    document.getElementById("result").innerText = "Error fetching data. Please try again.";
+    console.error(err);
+  }
+}
+
+// Swap currencies
+function invertCurrencies() {
+  const temp = fromCurrency.value;
+  fromCurrency.value = toCurrency.value;
+  toCurrency.value = temp;
+  convertCurrency();
+}
+</script>
+</body>
+</html>
